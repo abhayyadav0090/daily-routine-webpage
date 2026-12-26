@@ -1,125 +1,252 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>My Daily Routine</title>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="style.css"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChronoOS &mdash; Algorithmic Daily Routine &amp; Circadian Productivity Engine</title>
+  <meta name="description" content="B.Tech IT Capstone Project: Interval-scheduling engine, overlap conflict resolver, cognitive load analyzer, focus Pomodoro timer, and circadian routine optimizer." />
+  <meta name="theme-color" content="#080c12" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="app.js" defer></script>
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true"></div>
 
-  <header>
-    <p class="subtitle">A day well planned is a day well lived</p>
-    <h1>My Daily Routine</h1>
-    <p class="date">📅 Every Productive Day</p>
+  <!-- Top App Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 7v5l3.5 2"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-row">
+          <span class="brand-name">ChronoOS</span>
+          <span class="badge-chip">v2.4 &bull; Capstone</span>
+        </div>
+        <p class="brand-sub">Circadian Interval Scheduler &amp; Cognitive Load Analyzer</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="live-clock" aria-live="polite">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="clock-time" class="mono">--:--:--</span>
+        <span id="clock-date" class="clock-date"></span>
+      </div>
+
+      <select id="preset-select" class="select-control" aria-label="Load routine blueprint">
+        <option value="semester">Blueprint: B.Tech Semester Day</option>
+        <option value="placement">Blueprint: Placement &amp; DSA Prep</option>
+        <option value="exam">Blueprint: End-Sem Exam Sprint</option>
+      </select>
+
+      <button type="button" id="open-add-modal" class="btn btn-primary">+ Add Block</button>
+      <button type="button" id="export-btn" class="btn btn-ghost" title="Export schedule JSON">Export</button>
+      <label class="btn btn-ghost file-btn" title="Import schedule JSON">
+        Import
+        <input type="file" id="import-input" accept="application/json,.json" hidden />
+      </label>
+      <button type="button" id="print-btn" class="btn btn-ghost no-print" title="Print schedule">Print</button>
+      <button type="button" id="theme-toggle" class="btn btn-icon" aria-label="Toggle light/dark theme" title="Toggle theme (T)">
+        <span id="theme-icon" aria-hidden="true">&#9790;</span>
+      </button>
+    </div>
   </header>
 
-  <main class="timeline">
+  <main class="shell">
+    <!-- Hero Telemetry & Active Slot Banner -->
+    <section class="telemetry-grid" aria-label="Real-time schedule telemetry">
+      <article class="panel active-slot-card">
+        <div class="panel-head">
+          <span class="eyebrow">Real-Time Execution Window</span>
+          <span id="next-up-pill" class="mini-pill">Next: --</span>
+        </div>
+        <div class="active-body">
+          <div>
+            <h1 id="active-title">Syncing timeline...</h1>
+            <p id="active-meta" class="muted">Analyzing interval windows against local system clock.</p>
+          </div>
+          <div class="active-ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 84 84" aria-hidden="true">
+              <circle class="ring-track" cx="42" cy="42" r="35"/>
+              <circle id="active-ring" class="ring-fill" cx="42" cy="42" r="35"/>
+            </svg>
+            <span id="active-pct" class="ring-label mono">0%</span>
+          </div>
+        </div>
+        <div class="conflict-bar" id="conflict-banner" hidden>
+          <span id="conflict-text">0 overlapping intervals detected</span>
+          <button type="button" id="auto-resolve-btn" class="btn btn-xs">Auto-Shift Conflicting Slots</button>
+        </div>
+      </article>
 
-    <!-- Block 1: Morning -->
-    <div class="block morning">
-      <div class="time-badge">6:00 AM</div>
-      <div class="card">
-        <div class="icon">🌅</div>
-        <h2>Wake Up & Stretch</h2>
-        <p>Rise with the sun, take a deep breath, and do a 5-minute stretch to energize the body.</p>
-        <span class="tag">Morning</span>
-      </div>
+      <article class="panel kpi-card">
+        <span class="eyebrow">Scheduled Deep Work</span>
+        <div class="kpi-val" id="kpi-focus">0.0h</div>
+        <p class="kpi-sub"><span id="kpi-focus-pct">0%</span> of active waking hours</p>
+      </article>
+
+      <article class="panel kpi-card">
+        <span class="eyebrow">Today Completion</span>
+        <div class="kpi-val" id="kpi-done">0 / 0</div>
+        <p class="kpi-sub"><span id="kpi-done-pct">0%</span> checklist adherence</p>
+      </article>
+
+      <article class="panel kpi-card">
+        <span class="eyebrow">Circadian Balance Score</span>
+        <div class="kpi-val accent-text" id="kpi-balance">0<span class="kpi-unit">/100</span></div>
+        <p class="kpi-sub" id="kpi-balance-note">Sleep + recovery vs strain</p>
+      </article>
+    </section>
+
+    <!-- Primary 2-Column Workspace -->
+    <div class="workspace-grid">
+      <!-- Left: Chronological Schedule & Controls -->
+      <section class="panel timeline-panel" aria-label="Interactive schedule timeline">
+        <div class="toolbar">
+          <div class="filter-pills" role="tablist" aria-label="Category filter">
+            <button type="button" class="pill active" data-filter="all">All <span class="count" id="cnt-all">0</span></button>
+            <button type="button" class="pill" data-filter="Deep Work">Deep Work</button>
+            <button type="button" class="pill" data-filter="Academics">Academics</button>
+            <button type="button" class="pill" data-filter="Health">Health</button>
+            <button type="button" class="pill" data-filter="Recovery">Recovery</button>
+          </div>
+          <div class="search-box">
+            <input type="search" id="search-input" placeholder="Search blocks or notes... (/)" aria-label="Search routine blocks" />
+            <button type="button" id="reset-done-btn" class="btn btn-xs" title="Reset today checkmarks">Reset Day</button>
+          </div>
+        </div>
+
+        <div id="timeline-list" class="timeline-list" aria-live="polite"></div>
+
+        <div id="empty-state" class="empty-state" hidden>
+          <p>No time blocks match your filter.</p>
+          <button type="button" id="clear-filters-btn" class="btn btn-ghost">Show All Blocks</button>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Focus Timer, Cognitive Wave, Gap Finder & Streak -->
+      <aside class="side-stack">
+        <!-- Deep Work Focus Engine -->
+        <section class="panel side-card" aria-label="Focus sprint engine">
+          <div class="panel-head">
+            <h2>Focus Sprint Engine</h2>
+            <div class="mode-switch" role="group" aria-label="Timer duration">
+              <button type="button" class="mode-btn active" data-mins="25">25m</button>
+              <button type="button" class="mode-btn" data-mins="50">50m</button>
+              <button type="button" class="mode-btn" data-mins="15">15m</button>
+            </div>
+          </div>
+          <div class="pomo-display">
+            <div id="pomo-readout" class="pomo-time mono">25:00</div>
+            <div id="pomo-label" class="muted">Synced to current study slot</div>
+          </div>
+          <div class="pomo-controls">
+            <button type="button" id="pomo-start" class="btn btn-primary">Start Focus</button>
+            <button type="button" id="pomo-reset" class="btn btn-ghost">Reset</button>
+          </div>
+        </section>
+
+        <!-- Cognitive Load vs Recovery Curve -->
+        <section class="panel side-card" aria-label="24-hour cognitive load curve">
+          <div class="panel-head">
+            <h2>24h Cognitive Load Curve</h2>
+            <span class="mini-pill">Hourly Model</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="load-chart" width="420" height="175" aria-label="Cognitive load curve chart"></canvas>
+          </div>
+          <div class="legend-row">
+            <span><i class="dot dot-focus"></i> Cognitive Load</span>
+            <span><i class="dot dot-recovery"></i> Recovery Zone</span>
+          </div>
+        </section>
+
+        <!-- Category Breakdown & Free Gap Finder -->
+        <section class="panel side-card" aria-label="Allocation and free slot optimizer">
+          <div class="panel-head">
+            <h2>Free-Slot Analyzer</h2>
+            <span id="utilization-pill" class="mini-pill">0% allocated</span>
+          </div>
+          <div id="allocation-bars" class="alloc-bars"></div>
+          <h3 class="subhead">Available Unscheduled Windows (&ge; 30m)</h3>
+          <div id="free-gaps" class="gaps-list"></div>
+        </section>
+
+        <!-- 7-Day Adherence Matrix -->
+        <section class="panel side-card" aria-label="7-day consistency tracker">
+          <div class="panel-head">
+            <h2>7-Day Consistency</h2>
+            <span id="streak-pill" class="mini-pill">0d streak</span>
+          </div>
+          <div id="week-strip" class="week-strip"></div>
+        </section>
+      </aside>
     </div>
-
-    <!-- Block 2: Morning -->
-    <div class="block morning">
-      <div class="time-badge">7:00 AM</div>
-      <div class="card">
-        <div class="icon">🍳</div>
-        <h2>Breakfast & Hydrate</h2>
-        <p>Eat a nutritious breakfast (whtever available in mess), and a tall glass of water to fuel the morning.</p>
-        <span class="tag">Morning</span>
-      </div>
-    </div>
-
-    <!-- Block 3: Afternoon -->
-    <div class="block afternoon active">
-      <div class="time-badge">9:00 AM</div>
-      <div class="card">
-        <div class="icon">📚</div>
-        <h2>Study Session</h2>
-        <p>Deep focus study block — no distractions, phone down, full concentration on today's topics.</p>
-        <span class="tag current-tag">⚡ Now</span>
-      </div>
-    </div>
-
-    <!-- Block 4: Afternoon -->
-    <div class="block afternoon">
-      <div class="time-badge">1:00 PM</div>
-      <div class="card">
-        <div class="icon">🥗</div>
-        <h2>Lunch Break</h2>
-        <p>Step away from the desk, have a healthy lunch, and take a short walk to reset the mind.</p>
-        <span class="tag">Afternoon</span>
-      </div>
-    </div>
-
-    <div class="block afternoon">
-      <div class="time-badge">2:00 PM</div>
-      <div class="card">
-        <div class="icon">📚</div>
-        <h2>Lab</h2>
-        <p>Attends college Laboratory.</p>
-        <span class="tag">Afternoon</span>
-      </div>
-    </div>
-
-    <!-- Block 5: Evening -->
-    <div class="block afternoon">
-      <div class="time-badge">7:00 PM</div>
-      <div class="card">
-        <div class="icon">🏋️</div>
-        <h2>Gym / Exercise</h2>
-        <p>1-hour workout session — cardio and strength training to keep the body strong and active.</p>
-        <span class="tag">Afternoon</span>
-      </div>
-    </div>
-
-    <!-- Block 6: Evening -->
-    <div class="block evening">
-      <div class="time-badge">8:00 PM</div>
-      <div class="card">
-        <div class="icon">🍽️</div>
-        <h2>Dinner with Friends in Mess</h2>
-        <p>Sit down for dinner together — no screens, just good food and meaningful conversation.</p>
-        <span class="tag">Evening</span>
-      </div>
-    </div>
-
-    <!-- Block 7: Evening -->
-    <div class="block evening">
-      <div class="time-badge">11:00 PM</div>
-      <div class="card">
-        <div class="icon">📖</div>
-        <h2>Reading & Reflection</h2>
-        <p>Wind down with 30 minutes of reading and journaling thoughts from the day.</p>
-        <span class="tag">Evening</span>
-      </div>
-    </div>
-
-    <!-- Block 8: Night -->
-    <div class="block night">
-      <div class="time-badge">12:00 AM</div>
-      <div class="card">
-        <div class="icon">🌙</div>
-        <h2>Lights Out</h2>
-        <p>6 hours of quality sleep for full recovery — tomorrow's success starts tonight.</p>
-        <span class="tag">Night</span>
-      </div>
-    </div>
-
   </main>
 
-  <footer>
-    <p>✨ Consistency is the key to success ✨</p>
+  <footer class="site-footer">
+    <p>ChronoOS &bull; B.Tech IT Final-Year Project by <a href="https://github.com/abhayyadav0090/daily-routine-webpage" target="_blank" rel="noopener">Abhay Yadav</a> &bull; O(n log n) Interval Scheduler &bull; Local Persistence</p>
   </footer>
 
+  <!-- Add / Edit Block Modal -->
+  <div id="block-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="modal-title">Add Routine Block</h2>
+        <button type="button" id="close-modal" class="btn btn-icon" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="block-form" class="block-form">
+        <input type="hidden" id="field-id" />
+        <label>
+          <span>Activity Title</span>
+          <input type="text" id="field-title" maxlength="64" required placeholder="e.g., System Design &amp; DSA Practice" />
+        </label>
+        <div class="two-col">
+          <label>
+            <span>Start Time</span>
+            <input type="time" id="field-start" required />
+          </label>
+          <label>
+            <span>End Time</span>
+            <input type="time" id="field-end" required />
+          </label>
+        </div>
+        <div class="two-col">
+          <label>
+            <span>Category</span>
+            <select id="field-cat">
+              <option value="Deep Work">Deep Work</option>
+              <option value="Academics">Academics</option>
+              <option value="Health">Health</option>
+              <option value="Recovery">Recovery</option>
+            </select>
+          </label>
+          <label>
+            <span>Cognitive Load (1-5)</span>
+            <input type="number" id="field-load" min="1" max="5" value="3" required />
+          </label>
+        </div>
+        <label>
+          <span>Objective / Notes</span>
+          <textarea id="field-note" rows="2" maxlength="160" placeholder="Key deliverables, metrics, or constraints..."></textarea>
+        </label>
+        <div id="modal-conflict-warn" class="form-warn" hidden></div>
+        <div class="modal-actions">
+          <button type="button" id="cancel-modal" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Block</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>
